@@ -1,72 +1,194 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Day Progress</title>
+  <link rel="icon" href="favicon.jpg" />
   <style>
-    body {
-      background: #000;
-      color: #fff;
-      font-family: Arial, sans-serif;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-      margin: 0;
+    :root{
+      --bg:#000000;
+      --accent:#00ffd5; /* neon cyan */
+      --accent-2:#00a3ff;
+      --muted:#0b0b0b;
+      --glass: rgba(255,255,255,0.03);
     }
-    .percent {
-      font-size: 3rem;
-      margin-bottom: 20px;
+    html,body{height:100%;margin:0;background:var(--bg);font-family:Inter, system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial;}
+    .wrap{height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+
+    .card{
+      width:min(460px,94vw);
+      height: min(460px,94vw);
+      display:grid;place-items:center;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:22px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.02);
+      position:relative; overflow:hidden;
+      border:1px solid rgba(255,255,255,0.03);
+      backdrop-filter: blur(6px) saturate(120%);
     }
-    .bar-container {
-      width: 80%;
-      height: 20px;
-      background: #333;
-      border-radius: 10px;
-      overflow: hidden;
+
+    /* subtle vignette */
+    .card:before{
+      content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(1200px 600px at 20% 10%, rgba(0,0,0,0.05), transparent 10%), radial-gradient(800px 400px at 80% 90%, rgba(0,0,0,0.06), transparent 20%);
     }
-    .bar-fill {
-      height: 100%;
-      background: #0f0;
-      width: 0%;
-      transition: width 0.5s ease;
+
+    /* circular container */
+    .circle-wrap{position:relative;display:flex;align-items:center;justify-content:center;width:82%;height:82%;}
+
+    svg{width:100%;height:100%;transform:rotate(-90deg)}
+
+    .bg-ring{stroke: rgba(255,255,255,0.03);stroke-width:18;fill:none}
+    .progress-ring{stroke: url(#grad);stroke-width:18;fill:none;stroke-linecap:round;filter:drop-shadow(0 6px 18px rgba(0,255,213,0.06));}
+
+    .center{
+      position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:translateY(-2%);
+    }
+
+    .percent{
+      color:var(--accent);
+      font-weight:700;font-size:48px;letter-spacing:-1px;
+      text-shadow: 0 6px 24px rgba(0,163,255,0.06);
+      position:relative;
+    }
+
+    .subtitle{color:rgba(255,255,255,0.38);font-size:13px;margin-top:8px}
+
+    /* glitch layers */
+    .glitch{position:relative}
+    .glitch span{display:block}
+    .glitch .g1{position:absolute;left:0;top:0;color:var(--accent);clip-path:polygon(0 0,100% 0,100% 45%,0 45%);transform:translateX(2px);mix-blend-mode:screen;opacity:0.9}
+    .glitch .g2{position:absolute;left:0;top:0;color:var(--accent-2);clip-path:polygon(0 55%,100% 55%,100% 100%,0 100%);transform:translateX(-2px);mix-blend-mode:screen;opacity:0.95}
+
+    @keyframes glitch-anim {
+      0%{transform:translate(0,0)}
+      20%{transform:translate(-1px,1px)}
+      40%{transform:translate(-2px,0)}
+      60%{transform:translate(1px,-1px)}
+      80%{transform:translate(0,1px)}
+      100%{transform:translate(0,0)}
+    }
+    .glitch .g1,.glitch .g2{animation:glitch-anim 2.2s infinite linear}
+
+    /* animated noise overlay */
+    .noise{position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:0.06;background-image:linear-gradient(transparent 50%, rgba(255,255,255,0.02) 50%);background-size:3px 3px;}
+
+    .tag{position:absolute;left:18px;bottom:14px;color:rgba(255,255,255,0.12);font-size:11px;letter-spacing:1px}
+
+    /* circular ticks */
+    .ticks{position:absolute;inset:12%;pointer-events:none}
+
+    /* tiny percent label under main */
+    .note{font-size:12px;color:rgba(255,255,255,0.22);margin-top:8px}
+
+    @media (max-width:420px){
+      .percent{font-size:36px}
+      .card{border-radius:16px}
     }
   </style>
 </head>
 <body>
-  <div class="percent" id="percent">0%</div>
-  <div class="bar-container">
-    <div class="bar-fill" id="bar"></div>
+  <div class="wrap">
+    <div class="card" role="img" aria-label="Day progress">
+
+      <div class="noise"></div>
+
+      <div class="circle-wrap">
+        <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="grad" x1="0%" x2="100%">
+              <stop offset="0%" stop-color="#00ffd5" stop-opacity="1" />
+              <stop offset="60%" stop-color="#00a3ff" stop-opacity="1" />
+              <stop offset="100%" stop-color="#7a00ff" stop-opacity="0.95" />
+            </linearGradient>
+            <filter id="grain">
+              <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="1" stitchTiles="stitch" result="n" />
+              <feColorMatrix type="saturate" values="0" />
+              <feBlend in="SourceGraphic" in2="n" mode="overlay"/>
+            </filter>
+          </defs>
+
+          <circle class="bg-ring" cx="100" cy="100" r="76"></circle>
+          <circle class="progress-ring" cx="100" cy="100" r="76" stroke-dasharray="477" stroke-dashoffset="477"></circle>
+
+          <!-- subtle ticks -->
+          <g class="ticks">
+            <!-- decorative ticks drawn by JS if needed -->
+          </g>
+        </svg>
+
+        <div class="center">
+          <div class="percent glitch" aria-hidden="false">
+            <span id="mainText">0.0%</span>
+            <span class="g1" id="g1">0.0%</span>
+            <span class="g2" id="g2">0.0%</span>
+          </div>
+
+          <div class="subtitle">Time is passing — use it wisely!</div>
+          <div class="note">08:00 → 22:30 (Europe/Bucharest)</div>
+        </div>
+      </div>
+
+      <div class="tag">Day Progress</div>
+    </div>
   </div>
 
   <script>
-    function updateProgress() {
-      const start = new Date();
-      start.setHours(8, 0, 0, 0);
-
-      const end = new Date();
-      end.setHours(22, 30, 0, 0);
-
+    // compute percentage based on Europe/Bucharest timezone
+    function getBucharestNow(){
+      // produce a Date-like object of current time in Bucharest using Intl
       const now = new Date();
-
-      const total = end - start;
-      const passed = now - start;
-
-      let percent = (passed / total) * 100;
-
-      if (percent < 0) percent = 0;
-      if (percent > 100) percent = 100;
-
-      const rounded = Math.floor(percent * 10) / 10; // one decimal place
-
-      document.getElementById("percent").textContent = `${rounded}%`;
-      document.getElementById("bar").style.width = `${percent}%`;
+      const opts = {hour12:false, hour:'2-digit', minute:'2-digit', second:'2-digit', timeZone:'Europe/Bucharest'};
+      const parts = new Intl.DateTimeFormat('en-US', opts).formatToParts(now);
+      const h = parseInt(parts.find(p=>p.type==='hour').value,10);
+      const m = parseInt(parts.find(p=>p.type==='minute').value,10);
+      const s = parseInt(parts.find(p=>p.type==='second').value,10);
+      const d = new Date(now);
+      d.setHours(h, m, s, 0);
+      return d;
     }
 
-    updateProgress();
-    setInterval(updateProgress, 60000);
+    const startSeconds = 8*3600; // 08:00
+    const endSeconds = 22.5*3600; // 22:30
+    const totalSeconds = endSeconds - startSeconds;
+
+    function update(){
+      const nowB = getBucharestNow();
+      const seconds = nowB.getHours()*3600 + nowB.getMinutes()*60 + nowB.getSeconds();
+
+      let pct = ((seconds - startSeconds)/totalSeconds)*100;
+      pct = Math.min(Math.max(pct,0),100);
+      const display = Math.floor(pct*10)/10; // one decimal
+
+      // update text
+      document.getElementById('mainText').textContent = display.toFixed(1) + '%';
+      document.getElementById('g1').textContent = display.toFixed(1) + '%';
+      document.getElementById('g2').textContent = display.toFixed(1) + '%';
+
+      // update ring stroke
+      const ring = document.querySelector('.progress-ring');
+      const radius = 76;
+      const circumference = 2*Math.PI*radius;
+      const offset = circumference - (pct/100)*circumference;
+      ring.style.strokeDasharray = `${circumference}`;
+      ring.style.strokeDashoffset = `${offset}`;
+
+      // color pulse based on percent
+      const fill = Math.min(1, Math.max(0, pct/100));
+      // subtle glow intensity
+      document.querySelector('.progress-ring').style.filter = `drop-shadow(0 8px 22px rgba(0,163,255,${0.05+fill*0.2}))`;
+
+      // tiny jitter glitch every few seconds
+      const t = Math.random();
+      if(t>0.96){
+        document.querySelector('.g1').style.transform = 'translateX(6px)';
+        document.querySelector('.g2').style.transform = 'translateX(-6px)';
+        setTimeout(()=>{document.querySelector('.g1').style.transform='translateX(2px)';document.querySelector('.g2').style.transform='translateX(-2px)';},140);
+      }
+    }
+
+    update();
+    setInterval(update,1000);
   </script>
 </body>
 </html>
