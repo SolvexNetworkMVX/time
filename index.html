@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day Progress</title>
+  <style>
+    body {
+      background: #000;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .percent {
+      font-size: 3rem;
+      margin-bottom: 20px;
+    }
+    .bar-container {
+      width: 80%;
+      height: 20px;
+      background: #333;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: #0f0;
+      width: 0%;
+      transition: width 0.5s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="percent" id="percent">0%</div>
+  <div class="bar-container">
+    <div class="bar-fill" id="bar"></div>
+  </div>
+
+  <script>
+    function updateProgress() {
+      const start = new Date();
+      start.setHours(8, 0, 0, 0);
+
+      const end = new Date();
+      end.setHours(22, 30, 0, 0);
+
+      const now = new Date();
+
+      const total = end - start;
+      const passed = now - start;
+
+      let percent = (passed / total) * 100;
+
+      if (percent < 0) percent = 0;
+      if (percent > 100) percent = 100;
+
+      const rounded = Math.floor(percent * 10) / 10; // one decimal place
+
+      document.getElementById("percent").textContent = `${rounded}%`;
+      document.getElementById("bar").style.width = `${percent}%`;
+    }
+
+    updateProgress();
+    setInterval(updateProgress, 60000);
+  </script>
+</body>
+</html>
